@@ -1,0 +1,51 @@
+{
+  "name": "pl_medallion",
+  "properties": {
+    "description": "Orchestrates the Bronze -> Silver -> Gold medallion by running Databricks notebooks in sequence.",
+    "activities": [
+      {
+        "name": "Bronze_Ingest",
+        "type": "DatabricksNotebook",
+        "dependsOn": [],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "notebookPath": "/Repos/lakehouse/01_bronze_ingest",
+          "baseParameters": {
+            "source_path": "/mnt/landing/retail",
+            "bronze_path": "/mnt/lakehouse/bronze"
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "Silver_Clean",
+        "type": "DatabricksNotebook",
+        "dependsOn": [ { "activity": "Bronze_Ingest", "dependencyConditions": ["Succeeded"] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "notebookPath": "/Repos/lakehouse/02_silver_clean",
+          "baseParameters": {
+            "bronze_path": "/mnt/lakehouse/bronze",
+            "silver_path": "/mnt/lakehouse/silver"
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "Gold_Marts",
+        "type": "DatabricksNotebook",
+        "dependsOn": [ { "activity": "Silver_Clean", "dependencyConditions": ["Succeeded"] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "notebookPath": "/Repos/lakehouse/03_gold_marts",
+          "baseParameters": {
+            "silver_path": "/mnt/lakehouse/silver",
+            "gold_path": "/mnt/lakehouse/gold"
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" }
+      }
+    ],
+    "annotations": ["medallion", "retail", "delta"]
+  }
+}

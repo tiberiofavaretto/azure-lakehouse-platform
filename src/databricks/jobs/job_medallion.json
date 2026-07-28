@@ -1,0 +1,43 @@
+{
+  "name": "job_medallion_retail",
+  "format": "MULTI_TASK",
+  "job_clusters": [
+    {
+      "job_cluster_key": "medallion_cluster",
+      "new_cluster": {
+        "spark_version": "14.3.x-scala2.12",
+        "node_type_id": "Standard_DS3_v2",
+        "num_workers": 1,
+        "spark_conf": {
+          "spark.databricks.delta.optimizeWrite.enabled": "true",
+          "spark.databricks.delta.autoCompact.enabled": "true"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "bronze",
+      "job_cluster_key": "medallion_cluster",
+      "notebook_task": { "notebook_path": "/Repos/lakehouse/01_bronze_ingest" }
+    },
+    {
+      "task_key": "silver",
+      "depends_on": [ { "task_key": "bronze" } ],
+      "job_cluster_key": "medallion_cluster",
+      "notebook_task": { "notebook_path": "/Repos/lakehouse/02_silver_clean" }
+    },
+    {
+      "task_key": "gold",
+      "depends_on": [ { "task_key": "silver" } ],
+      "job_cluster_key": "medallion_cluster",
+      "notebook_task": { "notebook_path": "/Repos/lakehouse/03_gold_marts" }
+    }
+  ],
+  "schedule": {
+    "quartz_cron_expression": "0 0 5 * * ?",
+    "timezone_id": "Europe/Rome",
+    "pause_status": "UNPAUSED"
+  },
+  "max_concurrent_runs": 1
+}
